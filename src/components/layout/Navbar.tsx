@@ -33,7 +33,8 @@ const companyLinks = [
   { href: '/contact', label: 'Contact' },
 ]
 
-const APP_URL = 'https://app.dpdpconsultancy.in/'
+// Console sign-in. Production keeps the default; a local run sets NEXT_PUBLIC_APP_URL to the local console.
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://app.dpdpconsultancy.in/'
 
 export function Navbar() {
   const { theme, toggleTheme } = useTheme()
