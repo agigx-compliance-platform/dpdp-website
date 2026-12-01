@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Loader2, AlertTriangle } from 'lucide-react'
@@ -56,7 +56,7 @@ const POLL_INTERVAL_MS = 1600
 
 export function QuestionnaireWizard() {
   const router = useRouter()
-  const { isModalOpen } = useQuestionnaireStore()
+  const { isModalOpen, resumeResults } = useQuestionnaireStore()
   const {
     currentStep,
     direction,
@@ -112,6 +112,17 @@ export function QuestionnaireWizard() {
     },
     [formData, isModalOpen, router, scanId, updateState]
   )
+
+  // A finished assessment reopens only from the results bubble. Start Assessment (or /questionnaire)
+  // starts a new one instead of showing the old "Scan Complete" results. Unfinished ones still resume.
+  const checkedFinishedRef = useRef(false)
+  useEffect(() => {
+    if (!isInitialized || checkedFinishedRef.current) return
+    checkedFinishedRef.current = true
+    if (currentStep === 8 && !resumeResults) {
+      clearPersistedState()
+    }
+  }, [isInitialized, currentStep, resumeResults, clearPersistedState])
 
   // Resume animation
   useEffect(() => {
@@ -407,7 +418,7 @@ export function QuestionnaireWizard() {
 
       {/* Scan status bar */}
       {wantsScan && scanId && currentStep > 0 && (
-        <div className="w-full bg-secondary/30 px-6 py-2 border-b border-border flex items-center justify-between text-xs sm:text-sm">
+        <div className="w-full bg-secondary/30 pl-6 pr-12 py-2 border-b border-border flex items-center justify-between text-xs sm:text-sm">
           <div className="flex items-center gap-2">
             <div className={`h-2 w-2 rounded-full ${scanDone ? 'bg-success' : 'bg-primary animate-pulse'}`} />
             <span className="text-muted-foreground">
@@ -464,7 +475,7 @@ export function QuestionnaireWizard() {
           )}
 
           {currentStep > 0 && currentStep < 8 && (
-            <div className="mt-8 flex items-center justify-between gap-3 pt-6 border-t border-border">
+            <div className="sticky bottom-0 z-10 mt-8 flex items-center justify-between gap-3 pt-6 pb-4 border-t border-border bg-background">
               <Button
                 type="button"
                 variant="ghost"

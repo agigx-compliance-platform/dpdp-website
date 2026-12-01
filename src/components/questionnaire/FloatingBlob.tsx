@@ -11,7 +11,7 @@ import { useEffect, useState, useRef, useSyncExternalStore } from 'react'
 const emptySubscribe = () => () => {}
 
 export function FloatingBlob() {
-  const { isModalOpen, openModal } = useQuestionnaireStore()
+  const { isModalOpen, openResults } = useQuestionnaireStore()
   const {
     isInitialized,
     currentStep,
@@ -137,7 +137,7 @@ export function FloatingBlob() {
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={() => {
-          openModal()
+          openResults()
           if (state === 'B') {
             updateState({ currentStep: 8, direction: 1 })
           }

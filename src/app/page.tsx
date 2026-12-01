@@ -1,8 +1,8 @@
-import { HeroSection } from '@/components/home/HeroSection'
+import { PlatformHero } from '@/components/home/PlatformHero'
 import { TrustBand } from '@/components/home/TrustBand'
-import { ProblemQuestions } from '@/components/home/ProblemQuestions'
-import { SolutionTabs } from '@/components/home/SolutionTabs'
-import { LifecycleSection } from '@/components/home/LifecycleSection'
+import { ProductShowcase } from '@/components/home/ProductShowcase'
+import { HowItFitsTogether } from '@/components/home/HowItFitsTogether'
+import { FreeTools } from '@/components/home/FreeTools'
 import { IntegrationsWall } from '@/components/home/IntegrationsWall'
 import { ServicesOverview } from '@/components/home/ServicesOverview'
 import { FinalCTA } from '@/components/home/FinalCTA'
@@ -14,11 +14,11 @@ export default function HomePage() {
   return (
     <>
       <FaqJsonLd faqs={HOME_FAQS} />
-      <HeroSection />
+      <PlatformHero />
+      <ProductShowcase />
+      <HowItFitsTogether />
       <TrustBand />
-      <ProblemQuestions />
-      <SolutionTabs />
-      <LifecycleSection />
+      <FreeTools />
       <IntegrationsWall />
       <ServicesOverview />
       <FaqSection title="What is DPDP? Common questions" faqs={HOME_FAQS} />

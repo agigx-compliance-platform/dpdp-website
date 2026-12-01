@@ -24,7 +24,8 @@ export function QuestionnaireModal() {
     <DialogRoot open={isModalOpen} onOpenChange={(open) => { if (!open) handleClose() }}>
       <DialogContent
         className={cn(
-          'max-h-[90vh] w-full overflow-hidden p-0',
+          // Column layout so the wizard takes the dialog's height and scrolls inside it on short screens.
+          'flex max-h-[90dvh] w-full flex-col overflow-hidden p-0',
           'max-w-2xl',
         )}
         aria-describedby={undefined}

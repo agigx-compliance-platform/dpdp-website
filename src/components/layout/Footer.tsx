@@ -51,7 +51,7 @@ export function Footer() {
           <Link href="/" className="text-lg font-semibold text-foreground hover:text-primary transition-colors">
             DPDP Consultancy
           </Link>
-          <p className="mt-2 whitespace-nowrap text-[clamp(0.7rem,1.15vw,0.875rem)] text-muted-foreground">
+          <p className="mt-2 lg:whitespace-nowrap text-[clamp(0.7rem,1.15vw,0.875rem)] text-muted-foreground">
             DPDP Consultancy (dpdpconsultancy.in) helps Indian enterprises turn DPDP Act 2023 obligations into enforceable privacy, consent, and AI governance controls.
           </p>
         </div>
