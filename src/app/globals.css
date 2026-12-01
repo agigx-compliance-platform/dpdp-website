@@ -1,5 +1,35 @@
 @import "./colors.css";
 
+/* Brand theme from the DPDP Consultancy lock: blue leads, red is a sparing accent.
+   colors.css is generated from agigx-ui, so the brand override lives here and survives a re-sync.
+   Success stays green so "done" states keep their meaning. */
+html[data-theme='light'] {
+  --primary: 211 100% 39%;
+  --primary-hover: 211 100% 33%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 211 100% 39%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 211 100% 39%;
+  --gradient-start: 211 100% 39%;
+  --gradient-end: 222 80% 46%;
+  --brand-red: 357 100% 38%;
+  --brand-ink: 216 64% 13%;
+  --brand-tint: 211 100% 97%;
+}
+html:not([data-theme='light']) {
+  --primary: 211 92% 56%;
+  --primary-hover: 211 92% 49%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 211 92% 56%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 211 92% 56%;
+  --gradient-start: 211 92% 50%;
+  --gradient-end: 222 80% 56%;
+  --brand-red: 357 88% 62%;
+  --brand-ink: 216 40% 92%;
+  --brand-tint: 214 40% 12%;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
