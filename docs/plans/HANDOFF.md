@@ -26,8 +26,9 @@ Read this first when picking the work up, then [GCP-HOSTING-PLAN.md](GCP-HOSTING
 | Consent fixes: scanner SSRF, CORS, form limits | [consent-management-service#95](https://github.com/agigx-compliance-platform/consent-management-service/pull/95), branch `website-security-fixes` | Step 1, marked done by the user on 2026-12-03 |
 | SDK telemetry sent with a cookie-free `fetch` instead of `sendBeacon` | [agigx-sdk#17](https://github.com/agigx-compliance-platform/agigx-sdk/pull/17) | Step 1, marked done by the user on 2026-12-03. It has to be released before #95 is deployed |
 | Low-privilege identity for the consent scan job | Proposed earlier as its own session | Check its state before cutover |
-| Website security upgrades (PR 1) | `dpdp-website` branch `website-dependency-upgrades` | See progress log |
-| Infra for the website (PR 3) | `dpdp-infra` worktree, branch `website-on-cloud-run` (plan Phase 5) | See progress log |
+| Website security upgrades (PR 1) | [dpdp-website#30](https://github.com/agigx-compliance-platform/dpdp-website/pull/30), branch `website-dependency-upgrades` | Draft |
+| Static export on nginx (PR 2) | [dpdp-website#31](https://github.com/agigx-compliance-platform/dpdp-website/pull/31), branch `gcp-static-hosting`, stacked on #30 | Draft; merge conditions in plan section 9 |
+| Infra for the website (PR 3) | [dpdp-infra#43](https://github.com/agigx-compliance-platform/dpdp-infra/pull/43), branch `website-on-cloud-run`, worktree `../dpdp-infra-website` (plan Phase 5) | Draft; `terraform plan` waits for the user's approval |
 
 This branch is only for step 3.
 
@@ -116,3 +117,4 @@ Local container in the built-in browser, all 21 sitemap pages through client-sid
 - 2026-12-03: **Phases 2 and 3 done** on `gcp-static-hosting`: static export, direct consent calls without cookies, `/privacy-pitstop` removed, build-time policy and URL checks, nginx image pinned by digest, export check, container test (passes on arm64 and amd64), browser check. README and AGENTS updated. Lint, unit tests and `npm audit --omit=dev` pass.
 - 2026-12-03: **Phase 4.1 measured** (Measurements above). The goal isn't met locally; re-measure on `web.` in step 4. 4.2 not needed. Found that the prod SDK is sent uncompressed (`agigx-sdk` nginx needs `gzip_proxied any`).
 - 2026-12-03: **Phase 5 written** in the `dpdp-infra` worktree `../dpdp-infra-website`, branch `website-on-cloud-run`: runtime SA, deny-all egress rule, Cloud Run service created only once it has an image, CDN backend, apex certificate, host rules, deploy CLI entry with a CDN cache clear, docs (`docs/plans/WEBSITE-ON-CLOUD-RUN.md`). 221 deploy tests pass, `fmt` and `validate` pass for the 4 layers. It also fixes the deploy e2e tests, which already failed on `main` (the sandbox hardcoded who deployed). No `terraform plan` yet: it needs the user's approval.
+- 2026-12-03: **PR 2 and PR 3 open as drafts:** [dpdp-website#31](https://github.com/agigx-compliance-platform/dpdp-website/pull/31) and [dpdp-infra#43](https://github.com/agigx-compliance-platform/dpdp-infra/pull/43). Nothing applied, planned or deployed.
