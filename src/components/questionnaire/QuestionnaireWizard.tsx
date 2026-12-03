@@ -26,6 +26,7 @@ import {
   step5Schema,
   step6Schema,
   consentStepSchema,
+  zodFieldErrors,
 } from '@/lib/questionnaire-schema'
 import { submitQuestionnaire, initiateScan } from '@/lib/api'
 import { storeQuestionnaireResults } from '@/lib/questionnaire-results'
@@ -170,15 +171,8 @@ export function QuestionnaireWizard() {
       }
       return true
     } catch (err: unknown) {
-      if (err && typeof err === 'object' && 'errors' in err) {
-        const zodErr = err as { errors: Array<{ path: string[]; message: string }> }
-        const newErrors: Record<string, string> = {}
-        zodErr.errors.forEach((e) => {
-          const key = e.path[0] || 'general'
-          newErrors[key] = e.message
-        })
-        setErrors(newErrors)
-      }
+      const newErrors = zodFieldErrors(err)
+      if (Object.keys(newErrors).length > 0) setErrors(newErrors)
       return false
     }
   }, [currentStep, formData])

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import type { QuestionnaireResponses } from '@/lib/types'
 import { z } from 'zod'
+import { zodFieldErrors } from '@/lib/questionnaire-schema'
 
 type ScanLaunchField = keyof Pick<QuestionnaireResponses, 'websiteUrl' | 'name' | 'company' | 'email'>
 
@@ -45,14 +46,8 @@ export function ScanLaunchStep({
       setErrors({})
       scanLaunchSchema.parse(values)
       await onStartScan()
-    } catch (err: any) {
-      if (err instanceof z.ZodError) {
-        const newErrors: Record<string, string> = {}
-        err.errors.forEach((e) => {
-          if (e.path[0]) newErrors[e.path[0] as string] = e.message
-        })
-        setErrors(newErrors)
-      }
+    } catch (err: unknown) {
+      if (err instanceof z.ZodError) setErrors(zodFieldErrors(err))
     }
   }
 
