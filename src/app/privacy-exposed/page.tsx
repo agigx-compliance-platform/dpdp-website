@@ -28,6 +28,7 @@ import type { AnalysisResult } from '@/lib/privacy-pitstop/types'
 import { privacyQualityScore, qualityRatingText } from '@/lib/privacy-pitstop/score-display'
 import { ScanProgressLoader } from '@/components/ui/ScanProgressLoader'
 import { DiscussWithLlmSection } from '@/components/ui/DiscussWithLlmSection'
+import { consentErrorMessage, isAbort, loadPitstopLeaderboard, startPitstopScan } from '@/lib/pitstop-client'
 
 /* ─── constants ────────────────────────────────────────────── */
 
@@ -118,22 +119,7 @@ function PrivacyPitstopPageInner() {
   const abortRef = useRef<AbortController | null>(null)
   const scannedOrScanningRef = useRef<Set<string>>(new Set())
 
-  const loadLeaderboard = useCallback((retryAttempt = 0) => {
-    const fetchLeaderboardData = async () => {
-      try {
-        const res = await fetch('/api/privacy-pitstop/leaderboard', { cache: 'no-store' })
-        if (!res.ok) {
-          throw new Error(`Leaderboard failed (${res.status})`)
-        }
-        return await res.json()
-      } catch {
-        const { getPitstopLeaderboard } = await import('@/lib/api')
-        const { unwrapConsentApiEnvelope } = await import('@/lib/website-scan')
-        const directRes = await getPitstopLeaderboard()
-        return unwrapConsentApiEnvelope<import('@/lib/api').PitstopLeaderboardResponse>(directRes)
-      }
-    }
-
+  const loadLeaderboard = useCallback(() => {
     const mapBoardEntries = (items: unknown, excludedDomains?: Set<string>): LeaderboardEntry[] => {
       if (!Array.isArray(items)) return []
       const mapped: LeaderboardEntry[] = []
@@ -155,43 +141,47 @@ function PrivacyPitstopPageInner() {
       return mapped
     }
 
-    fetchLeaderboardData()
-      .then((data) => {
-        setLeaderboardError('')
+    // Retries call attempt(), not loadLeaderboard, so the callback never refers to itself.
+    const attempt = (retryAttempt: number) => {
+      loadPitstopLeaderboard()
+        .then((data) => {
+          setLeaderboardError('')
 
-        const rawTopSource = Array.isArray(data?.topLeaderboard)
-          ? data.topLeaderboard
-          : Array.isArray(data?.topGainers)
-            ? data.topGainers
-            : Array.isArray(data?.entries)
-              ? data.entries
+          const rawTopSource = Array.isArray(data?.topLeaderboard)
+            ? data.topLeaderboard
+            : Array.isArray(data?.topGainers)
+              ? data.topGainers
+              : Array.isArray(data?.entries)
+                ? data.entries
+                : []
+
+          const rawLoserSource = Array.isArray(data?.loserBoard)
+            ? data.loserBoard
+            : Array.isArray(data?.topLosers)
+              ? data.topLosers
               : []
 
-        const rawLoserSource = Array.isArray(data?.loserBoard)
-          ? data.loserBoard
-          : Array.isArray(data?.topLosers)
-            ? data.topLosers
-            : []
+          const topEntries = mapBoardEntries(rawTopSource)
+          const topDomainSet = new Set(topEntries.map((entry) => entry.domain))
+          const loserEntries = mapBoardEntries(rawLoserSource, topDomainSet)
 
-        const topEntries = mapBoardEntries(rawTopSource)
-        const topDomainSet = new Set(topEntries.map((entry) => entry.domain))
-        const loserEntries = mapBoardEntries(rawLoserSource, topDomainSet)
-
-        setTop5Leaderboard(topEntries)
-        setTop5LoserBoard(loserEntries)
-        setBoard(topEntries)
-      })
-      .catch(() => {
-        if (retryAttempt < 2) {
-          const retryTimer = window.setTimeout(() => loadLeaderboard(retryAttempt + 1), 3000 * (retryAttempt + 1))
-          timersRef.current.push(retryTimer)
-          return
-        }
-        setLeaderboardError('The leaderboard is unavailable right now.')
-        setTop5Leaderboard([])
-        setTop5LoserBoard([])
-        setBoard([])
-      })
+          setTop5Leaderboard(topEntries)
+          setTop5LoserBoard(loserEntries)
+          setBoard(topEntries)
+        })
+        .catch(() => {
+          if (retryAttempt < 2) {
+            const retryTimer = window.setTimeout(() => attempt(retryAttempt + 1), 3000 * (retryAttempt + 1))
+            timersRef.current.push(retryTimer)
+            return
+          }
+          setLeaderboardError('The leaderboard is unavailable right now.')
+          setTop5Leaderboard([])
+          setTop5LoserBoard([])
+          setBoard([])
+        })
+    }
+    attempt(0)
   }, [])
 
   useEffect(() => {
@@ -225,24 +215,9 @@ function PrivacyPitstopPageInner() {
     scannedOrScanningRef.current.add(cleanDomain)
     setScanningLeaderboard(prev => ({ ...prev, [cleanDomain]: true }))
     try {
-      const res = await fetch('/api/privacy-pitstop/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain: cleanDomain }),
-      })
-
-      if (!res.ok) return
-
-      const data = await res.json()
-      let analysisData: AnalysisResult
-      if (data?.scanId) {
-        const { pollUntilPitstopReport } = await import('@/lib/website-scan')
-        analysisData = await pollUntilPitstopReport(data.scanId)
-      } else if (data?.riskScore !== undefined) {
-        analysisData = data as AnalysisResult
-      } else {
-        return
-      }
+      const { scanId } = await startPitstopScan(cleanDomain)
+      const { pollUntilPitstopReport } = await import('@/lib/website-scan')
+      const analysisData = await pollUntilPitstopReport(scanId)
 
       setLeaderboardFullResults(prev => ({ ...prev, [cleanDomain]: analysisData }))
       loadLeaderboard()
@@ -268,29 +243,11 @@ function PrivacyPitstopPageInner() {
     timersRef.current.push(timeoutId)
 
     try {
-      const res = await fetch('/api/privacy-pitstop/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain: targetDomain.trim() }),
-        signal: controller.signal,
+      const { scanId } = await startPitstopScan(targetDomain, controller.signal)
+      const { pollUntilPitstopReport } = await import('@/lib/website-scan')
+      const analysisData = await pollUntilPitstopReport(scanId, {
+        onProgress: (progress) => setActiveStep(stepForScanProgress(progress)),
       })
-
-      const data = await res.json()
-      if (!res.ok) {
-        throw new Error(data.error || `Analysis failed (${res.status})`)
-      }
-
-      let analysisData: AnalysisResult
-      if (data?.scanId) {
-        const { pollUntilPitstopReport } = await import('@/lib/website-scan')
-        analysisData = await pollUntilPitstopReport(data.scanId, {
-          onProgress: (progress) => setActiveStep(stepForScanProgress(progress)),
-        })
-      } else if (data?.riskScore !== undefined) {
-        analysisData = data as AnalysisResult
-      } else {
-        throw new Error('Invalid response from scan service')
-      }
 
       const cleanDomain = targetDomain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '')
 
@@ -305,12 +262,7 @@ function PrivacyPitstopPageInner() {
         }, 800)
       )
     } catch (err) {
-      if ((err as Error).name === 'AbortError') {
-        setError('The scan timed out. Try again.')
-        setView('error')
-        return
-      }
-      setError((err as Error).message || 'Analysis failed')
+      setError(isAbort(err) ? 'The scan timed out. Try again.' : consentErrorMessage(err, 'Analysis failed'))
       setView('error')
     }
   }, [cleanup, loadLeaderboard])

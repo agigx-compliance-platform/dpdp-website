@@ -1,0 +1,13 @@
+.git
+.cursor
+node_modules
+.next
+out
+docs
+coverage
+*.log
+.DS_Store
+.env*.local
+.env.capture.local*
+.env.local.example
+.env.capture.local.example

@@ -37,7 +37,6 @@ import {
   pollUntilScanReport,
 } from '@/lib/website-scan'
 import type { ScanResult } from '@/lib/types'
-import { prewarmConsentApi } from '@/lib/consent-api-prewarm'
 const slideVariants = {
   enter: (direction: number) => ({
     x: direction > 0 ? 300 : -300,
@@ -136,11 +135,6 @@ export function QuestionnaireWizard() {
       }
     }
   }, [currentStep])
-
-  // Wake Cloud Run while the user fills out the questionnaire (free-tier friendly).
-  useEffect(() => {
-    void prewarmConsentApi('questionnaire-open')
-  }, [])
 
 
   const validateCurrentStep = useCallback((): boolean => {
@@ -273,7 +267,6 @@ export function QuestionnaireWizard() {
   }
 
   const handleStartScan = async () => {
-    void prewarmConsentApi('questionnaire-start')
     updateState({
       wantsScan: true,
       formData: { ...formData, wantsScan: true },

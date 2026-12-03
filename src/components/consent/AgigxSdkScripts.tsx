@@ -1,17 +1,5 @@
 import Script from 'next/script'
-
-const CONSENT_API_BASE =
-  process.env.NEXT_PUBLIC_CONSENT_API_URL?.trim() ||
-  process.env.NEXT_PUBLIC_API_URL?.trim() ||
-  ''
-
-const CONSENT_DOMAIN =
-  process.env.NEXT_PUBLIC_CONSENT_DOMAIN?.trim() || 'dpdpconsultancy.in'
-
-const SDK_BASE =
-  process.env.NEXT_PUBLIC_SDK_BASE_URL?.trim() || CONSENT_API_BASE
-
-const DSAR_API_BASE = process.env.NEXT_PUBLIC_DSAR_API_URL?.trim() || undefined
+import { CONSENT_API_URL, CONSENT_DOMAIN, DSAR_API_URL, SDK_BASE_URL } from '@/lib/site-endpoints'
 
 /**
  * Loads the unified Agigx SDK:
@@ -22,14 +10,14 @@ const DSAR_API_BASE = process.env.NEXT_PUBLIC_DSAR_API_URL?.trim() || undefined
  *              ignored by SDK builds that do not ship form mode yet.
  */
 export function AgigxSdkScripts() {
-  if (!CONSENT_API_BASE) return null
+  if (!CONSENT_API_URL || !SDK_BASE_URL) return null
 
   return (
     <Script
-      src={`${SDK_BASE}/api/v1/sdk/agigx.js`}
+      src={`${SDK_BASE_URL}/api/v1/sdk/agigx.js`}
       data-domain={CONSENT_DOMAIN}
-      data-api={CONSENT_API_BASE}
-      data-dsar-api={DSAR_API_BASE}
+      data-api={CONSENT_API_URL}
+      data-dsar-api={DSAR_API_URL || undefined}
       data-features="consent,policies,rights,form"
       // Consent checkboxes only exist in English. Without this the form follows the browser
       // language, finds no checkboxes for other languages, and submits with no consent recorded.

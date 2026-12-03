@@ -1,17 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-
-const CONSENT_API =
-  process.env.NEXT_PUBLIC_CONSENT_API_URL?.trim() ||
-  process.env.NEXT_PUBLIC_API_URL?.trim() ||
-  ''
-
-const CONSENT_DOMAIN =
-  process.env.NEXT_PUBLIC_CONSENT_DOMAIN?.trim() || 'dpdpconsultancy.in'
-
-const SDK_BASE =
-  process.env.NEXT_PUBLIC_SDK_BASE_URL?.trim() || CONSENT_API
+import { CONSENT_API_URL as CONSENT_API, CONSENT_DOMAIN, SDK_BASE_URL as SDK_BASE } from '@/lib/site-endpoints'
 
 interface EmbeddedPolicyViewProps {
   policyType: 'privacy_policy' | 'cookie_policy'

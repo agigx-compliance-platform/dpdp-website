@@ -5,10 +5,12 @@
   "scripts": {
     "dev": "next dev -p 8000",
     "build": "next build",
-    "start": "next start -p 8000",
+    "check:export": "node scripts/check-export.mjs out",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
+    "test:container": "bash scripts/test-container.sh",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
     "sync:tokens": "node scripts/sync-agigx-ui-tokens.mjs",
     "capture:agigx-ui": "node scripts/capture-agigx-ui-screenshots.cjs",
     "convert:chat-dark": "node scripts/convert-chat-mockups-dark.mjs",
