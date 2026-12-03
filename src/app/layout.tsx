@@ -13,7 +13,6 @@ import { PrivacyPitstopCallout } from '@/components/ui/PrivacyPitstopCallout'
 import { AgigxSdkScripts } from '@/components/consent/AgigxSdkScripts'
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
 import { SITE_URL } from '@/lib/site-url'
-import { getBuildTimeConsentApiUrl } from '@/lib/consent-api-url'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -139,8 +138,6 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const consentApiUrl = getBuildTimeConsentApiUrl() || ''
-
   return (
     <html lang="en-IN" suppressHydrationWarning data-scroll-behavior="smooth" data-theme="light" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <head>
@@ -151,15 +148,6 @@ export default function RootLayout({
             __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();`,
           }}
         />
-        {consentApiUrl ? (
-          <Script
-            id="runtime-config"
-            strategy="beforeInteractive"
-            dangerouslySetInnerHTML={{
-              __html: `window.__RUNTIME_CONFIG__=Object.assign(window.__RUNTIME_CONFIG__||{},{consentApiUrl:${JSON.stringify(consentApiUrl)}});`,
-            }}
-          />
-        ) : null}
         <JsonLd />
       </head>
       <body className={`${inter.className} antialiased font-sans`}>

@@ -1,16 +1,16 @@
 # Consent Cockpit (DPDP website)
 
-DPDP compliance intelligence platform website built with Next.js 14, Tailwind CSS, and Framer Motion. Aligned with the agigx-ui design system (HSL token-based dark/light themes, glass morphism, gradient accents).
+DPDP compliance intelligence platform website built with Next.js 16 (static export), Tailwind CSS, and Framer Motion. Aligned with the agigx-ui design system (HSL token-based dark/light themes, glass morphism, gradient accents).
 
 ## Tech Stack
 
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 16 (App Router, static export served by nginx)
 - **Styling**: Tailwind CSS 3.4 with HSL CSS variable design tokens
 - **Animations**: Framer Motion
 - **Forms**: React Hook Form + Zod validation
 - **UI Primitives**: Radix UI (Accordion, Dialog, Select, Tabs, Toast, Progress)
 - **Icons**: Lucide React
-- **HTTP**: Axios (placeholder API endpoints)
+- **HTTP**: Axios, calling the consent API directly from the browser
 
 ## Getting Started
 
@@ -70,7 +70,7 @@ src/
     ui/                 # Shared UI components
     providers/          # ThemeProvider
   lib/
-    api.ts              # API client (placeholder endpoints)
+    api.ts              # Consent API client
     constants.ts        # All content data (services, products, solutions)
     types.ts            # TypeScript interfaces
     recommendation-logic.ts  # Questionnaire + scan recommendation engine
@@ -82,24 +82,40 @@ src/
 
 Dark mode (default) and light mode via `data-theme` attribute toggle. Design tokens are HSL CSS variables shared with agigx-ui.
 
-## API Integration
+## Build settings
 
-All API calls target the Consent Management Service, configured via environment variables.
+The site is a static export (`output: 'export'`): `next build` writes plain files to `out/` and there is no Next.js server in production. The browser calls the platform directly, without cookies. Every value below is inlined at **build time**; a production build stops if one is missing, not https, or points at `localhost`, `127.x` or `*.run.app` (`scripts/site-config.cjs`).
 
-| Variable | Purpose |
+| Variable | Production value (`.env.production`) |
 |----------|---------|
-| `NEXT_PUBLIC_CONSENT_API_URL` | Inlined at **build time** (required for Netlify builds) |
-| `CONSENT_API_URL` | Read at **runtime** via `/api/config` fallback |
+| `NEXT_PUBLIC_SITE_URL` | `https://dpdpconsultancy.in` |
+| `NEXT_PUBLIC_CONSENT_API_URL` | `https://api.dpdpconsultancy.in/consent` |
+| `NEXT_PUBLIC_DSAR_API_URL` | `https://api.dpdpconsultancy.in/dsar` |
+| `NEXT_PUBLIC_SDK_BASE_URL` | `https://sdk.dpdpconsultancy.in` |
+| `NEXT_PUBLIC_CONSENT_DOMAIN` | `dpdpconsultancy.in` |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | `G-J3K2W552FT` (optional) |
 
-### Netlify deployment
+The privacy and cookie policies are fetched from consent during the build and written into the page. A production build fails if either is missing or contains active markup (scripts, event handlers, frames, forms). For a local or test build made before the policies exist, set `ALLOW_MISSING_POLICY=1`.
 
-1. In **Project configuration → Environment variables**, add:
-   - `NEXT_PUBLIC_CONSENT_API_URL` = your API URL (scope: **Builds**)
-   - `CONSENT_API_URL` = same URL (scope: **Builds** and **Functions**)
-   - `NEXT_PUBLIC_CONSENT_DOMAIN` = `dpdpconsultancy.in` (scope: **Builds**)
-   - `NEXT_PUBLIC_GA_MEASUREMENT_ID` = `G-S52KHLM8Q0` (scope: **Builds**)
-2. **Trigger a new deploy** after saving - changing env vars does not update existing bundles.
-3. Ensure the site **base directory** is `dpdp-website` if deploying from the monorepo root.
+After `next build`, `npm run check:export` checks `out/`: every sitemap page has a file and the right canonical link, share images exist, the policies have text, and no local or `run.app` URL was inlined.
+
+## Hosting: nginx on Cloud Run
+
+`Dockerfile` builds the export and serves it with `nginx-unprivileged` on port 8080 (`deploy/nginx/default.conf`). The production service sits behind the platform load balancer with Cloud CDN; the infrastructure is in `../dpdp-infra`. nginx sends the Content Security Policy and Permissions-Policy (generated from the build settings by `scripts/write-nginx-headers.mjs`); the load balancer adds HSTS, `nosniff`, `Referrer-Policy` and `X-Frame-Options`.
+
+Build, run and test the image locally:
+
+```bash
+npm run test:container                       # builds the image, runs it, checks about 55 behaviours with curl
+docker build -t dpdp-website --build-arg ALLOW_MISSING_POLICY=1 .
+docker run --rm -p 127.0.0.1:8080:8080 dpdp-website
+```
+
+`scripts/test-container.sh` takes `PLATFORM=linux/amd64` (the Cloud Run architecture), `PORT`, `IMAGE` and `SKIP_BUILD=1`. It checks every sitemap page, cache headers, the CSP, redirects (including open-redirect attempts), 404s, compression and video range requests.
+
+Production builds and deploys go through `scripts/deploy` in `../dpdp-infra`, never by hand.
+
+Until cutover, the live site is still on Netlify (`netlify.toml`), built from the commit before the static export. Netlify auto-publishing is locked before this change reaches `main`; see `docs/plans/GCP-HOSTING-PLAN.md`.
 
 ## Consent Cockpit SDK + Google Analytics
 
@@ -109,20 +125,11 @@ The marketing site embeds **Consent Cockpit** (`agigx.js`) and loads **GA4 only 
 
 1. Register domain **`dpdpconsultancy.in`** in Consent Management.
 2. Deploy an **active opt-in banner** with an **analytics** category.
-3. Confirm SDK is reachable: `{CONSENT_API_URL}/api/v1/sdk/agigx.js`
+3. Confirm the SDK is reachable: `{NEXT_PUBLIC_SDK_BASE_URL}/api/v1/sdk/agigx.js`
 
-### Verify after Netlify deploy
+### Verify after a deploy
 
 1. Open the site in **incognito**: consent banner should appear.
 2. **Before** accepting analytics - Network tab should show **no** `googletagmanager.com` requests.
 3. **Accept analytics**: GA requests should fire.
 4. Check **GA4 → Reports → Realtime** for your visit.
-
-Endpoints (base URL + path):
-
-- `POST /api/enquiry`: Contact form submission
-- `POST /api/questionnaire`: Questionnaire response submission
-- `POST /api/scan/initiate`: Trigger website privacy scan
-- `GET /api/scan/status/:id`: Poll scan progress
-- `GET /api/scan/report/:id`: Get scan results
-- `POST /api/contact`: Contact form submission

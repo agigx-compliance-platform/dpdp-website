@@ -1,21 +1,21 @@
-import axios, { type AxiosInstance } from 'axios'
+import axios from 'axios'
 import type { EnquiryFormData, QuestionnaireResponses, ScanStatusResponse, ScanReportResponse, Recommendation } from './types'
-import { ensureConsentApiUrl } from './consent-api-url'
+import { CONSENT_API_URL } from './site-endpoints'
 
-let apiClientPromise: Promise<AxiosInstance> | null = null
+/**
+ * The browser calls the Consent Management Service directly (no website server in between), so
+ * consent sees each visitor's own IP for its rate limits. Public website endpoints need no session,
+ * so cookies are never sent.
+ */
+export const consentApi = axios.create({
+  baseURL: CONSENT_API_URL,
+  headers: { 'Content-Type': 'application/json' },
+  withCredentials: false,
+  timeout: 90_000,
+})
 
-async function getApiClient(): Promise<AxiosInstance> {
-  if (!apiClientPromise) {
-    apiClientPromise = ensureConsentApiUrl().then((baseURL) =>
-      axios.create({
-        baseURL,
-        headers: { 'Content-Type': 'application/json' },
-        // Cloud Run scale-to-zero cold starts can take 60–90s on free tier.
-        timeout: 90_000,
-      })
-    )
-  }
-  return apiClientPromise
+async function getApiClient() {
+  return consentApi
 }
 
 export async function submitEnquiry(data: EnquiryFormData) {
@@ -77,11 +77,11 @@ export async function getScanReport(scanId: string) {
   )
 }
 
-export async function initiatePitstopScan(url: string) {
+export async function initiatePitstopScan(url: string, signal?: AbortSignal) {
   return (await getApiClient()).post<{ data: { scanId: string } }>(
     '/api/v1/sdk/website/scan/pitstop/initiate',
     { url },
-    { timeout: 300_000 }
+    { timeout: 300_000, signal }
   )
 }
 
@@ -101,8 +101,7 @@ export async function getPitstopScanReport(scanId: string) {
 
 
 export async function downloadReportPdfUrl(scanId: string): Promise<string> {
-  const baseURL = await ensureConsentApiUrl()
-  return `${baseURL}/api/v1/sdk/website/scan/report/${scanId}/pdf`
+  return `${CONSENT_API_URL}/api/v1/sdk/website/scan/report/${encodeURIComponent(scanId)}/pdf`
 }
 
 export async function deliverScanReport(

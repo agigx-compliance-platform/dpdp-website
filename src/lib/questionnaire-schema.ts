@@ -43,9 +43,7 @@ export const step7Schema = z.object({
 export const step8Schema = launchStepSchema
 
 export const consentStepSchema = z.object({
-  consentGiven: z.literal(true, {
-    errorMap: () => ({ message: 'You must consent to proceed' }),
-  }),
+  consentGiven: z.literal(true, { error: 'You must consent to proceed' }),
 })
 
 /** @deprecated Use consentStepSchema - wizard consent is step 7. */
@@ -79,3 +77,14 @@ export const stepSchemas = [
   step8Schema,
   step9Schema,
 ] as const
+
+/** Field name to first error message, from a failed `parse`. Anything that isn't a ZodError gives no errors. */
+export function zodFieldErrors(err: unknown, fallbackKey = 'general'): Record<string, string> {
+  if (!(err instanceof z.ZodError)) return {}
+  const errors: Record<string, string> = {}
+  for (const issue of err.issues) {
+    const key = issue.path.length > 0 ? String(issue.path[0]) : fallbackKey
+    if (!(key in errors)) errors[key] = issue.message
+  }
+  return errors
+}

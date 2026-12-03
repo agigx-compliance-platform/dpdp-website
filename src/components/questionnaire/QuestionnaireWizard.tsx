@@ -26,6 +26,7 @@ import {
   step5Schema,
   step6Schema,
   consentStepSchema,
+  zodFieldErrors,
 } from '@/lib/questionnaire-schema'
 import { submitQuestionnaire, initiateScan } from '@/lib/api'
 import { storeQuestionnaireResults } from '@/lib/questionnaire-results'
@@ -36,7 +37,6 @@ import {
   pollUntilScanReport,
 } from '@/lib/website-scan'
 import type { ScanResult } from '@/lib/types'
-import { prewarmConsentApi } from '@/lib/consent-api-prewarm'
 const slideVariants = {
   enter: (direction: number) => ({
     x: direction > 0 ? 300 : -300,
@@ -136,11 +136,6 @@ export function QuestionnaireWizard() {
     }
   }, [currentStep])
 
-  // Wake Cloud Run while the user fills out the questionnaire (free-tier friendly).
-  useEffect(() => {
-    void prewarmConsentApi('questionnaire-open')
-  }, [])
-
 
   const validateCurrentStep = useCallback((): boolean => {
     setErrors({})
@@ -170,15 +165,8 @@ export function QuestionnaireWizard() {
       }
       return true
     } catch (err: unknown) {
-      if (err && typeof err === 'object' && 'errors' in err) {
-        const zodErr = err as { errors: Array<{ path: string[]; message: string }> }
-        const newErrors: Record<string, string> = {}
-        zodErr.errors.forEach((e) => {
-          const key = e.path[0] || 'general'
-          newErrors[key] = e.message
-        })
-        setErrors(newErrors)
-      }
+      const newErrors = zodFieldErrors(err)
+      if (Object.keys(newErrors).length > 0) setErrors(newErrors)
       return false
     }
   }, [currentStep, formData])
@@ -279,7 +267,6 @@ export function QuestionnaireWizard() {
   }
 
   const handleStartScan = async () => {
-    void prewarmConsentApi('questionnaire-start')
     updateState({
       wantsScan: true,
       formData: { ...formData, wantsScan: true },
