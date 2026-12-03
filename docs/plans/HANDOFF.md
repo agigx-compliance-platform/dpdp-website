@@ -55,12 +55,12 @@ This branch is only for step 3.
 
 Record each answer with its source link here.
 
-- 0.1 VPC egress policy: _open_
-- 0.2 nginx image tag and digest: _open_
-- 0.3 Next.js and zod versions: _open_
-- 0.4 GA4 CSP hosts: _open_
-- 0.5 Cloud CDN settings and invalidation: _open_
-- 0.6 `embed-policy.js` sanitizing: _open_
+- 0.1 VPC egress policy: **VPC access is required.** With `run.allowedVPCEgress` enforced, Cloud Run resources must use a connector or Direct VPC egress, and the egress setting must be an allowed value ([constraint list](https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints), read from a summary of the page, not verbatim; the Cloud Run org policy page returned 404). Direct VPC egress supports network tags for **egress** firewall rules (`--network-tags`, [Direct VPC](https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc)). So the website keeps `private-ranges-only` egress with the tag `run-website`, and a firewall rule denies all VPC egress for that tag.
+- 0.2 nginx image: `nginxinc/nginx-unprivileged:stable-alpine` is nginx **1.30.6**, index digest `sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03` (2026-12-03). Build stage `node:24-alpine` is Node **24.23.0**, digest `sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c`. Both from `docker buildx imagetools inspect`.
+- 0.3 Versions on npm (2026-12-03): `next` latest 16.5.0 (16.4 line up to 16.4.6), `zod` latest 4.6.7, `@hookform/resolvers` latest 7.0.10, `axios` 1.22.0, `follow-redirects` 1.16.3. What `npm audit` requires: see the progress log for PR 1.
+- 0.4 GA4 hosts ([Google tag CSP guide](https://developers.google.com/tag-platform/security/guides/csp), "Google Analytics without Ads features"): script `https://www.googletagmanager.com`; img `https://www.googletagmanager.com https://*.google-analytics.com`; connect `https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com`. The guide prefers nonces and calls `'unsafe-inline'` a discouraged fallback.
+- 0.5 Cloud CDN ([caching](https://docs.cloud.google.com/cdn/docs/caching), [negative caching](https://docs.cloud.google.com/cdn/docs/using-negative-caching), [stale content](https://docs.cloud.google.com/cdn/docs/serving-stale-content), [invalidation](https://docs.cloud.google.com/cdn/docs/invalidating-cached-content)): `USE_ORIGIN_HEADERS` caches only responses with `max-age`/`s-maxage` (s-maxage wins), never `private`, `no-store` or `Set-Cookie`; allowed `Vary` includes `Accept-Encoding`. Cache key defaults include host, protocol and query; `include_query_string = false` drops the query. A 404 with its own `Cache-Control` uses that TTL; `negative_caching` defaults to off. `serve_while_stale` default 86400 s, max 604800. Byte-range origins can cache up to 100 GiB (needs `Accept-Ranges`, `Content-Length`, `Last-Modified`, strong `ETag`). Invalidate with `gcloud compute url-maps invalidate-cdn-cache URL_MAP --path="/*" [--host=H] [--async]`, needing `compute.urlMaps.invalidateCache` (roles `compute.loadBalancerAdmin` or `compute.networkAdmin`). Backend custom response headers are added to cache hits too.
+- 0.6 `embed-policy.js` (agigx-sdk `2375ad75`, `packages/web/src/embed-policy.js:159`) sets `innerHTML` to the policy HTML **without sanitizing**. `innerHTML` doesn't run `<script>`, but event attributes would run. **Follow-up outside this step:** sanitize in the SDK. The website's build check (Phase 2.6) only protects the prerendered copy.
 
 ## Measurements
 
@@ -69,4 +69,6 @@ Record Lighthouse and timing results here (plan Phase 4 and step 4).
 ## Progress log
 
 - 2026-12-03: Pulled `main` (now `2999999`), created `gcp-static-hosting`, checked the code, the live site's headers and URLs, and a scratch static export. Wrote the plan and this handoff.
-- 2026-12-03: The user approved the plan, answered Q1 to Q4 and marked step 1 done. Started Phase 0.
+- 2026-12-03: The user approved the plan, answered Q1 to Q4 and marked step 1 done. Phase 0 answered (above).
+- 2026-12-03: **PR 1 open as a draft:** [dpdp-website#30](https://github.com/agigx-compliance-platform/dpdp-website/pull/30), branch `website-dependency-upgrades`, worktree `../dpdp-website-upgrades`. `next` 16.4.6, `zod` 4.6.7 (`npm audit` needed zod 4.6.6 or later), `npm audit fix` for transitive packages. `npm audit`: 0 findings. Tests 17/17, build passes. Lint has 2 errors that already exist on `main` (line 186 of both scan pages), fixed in PR 2. `react-hook-form` and `@hookform/resolvers` are installed but not imported anywhere.
+- 2026-12-03: `gcp-static-hosting` rebased onto `website-dependency-upgrades` (PR 2 stacks on PR 1). Started Phase 2.
