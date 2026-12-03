@@ -2,6 +2,8 @@
 
 Public marketing site for DPDP Consultancy / Consent Cockpit. Next.js 16 App Router, Tailwind with HSL tokens synced from agigx-ui, Framer Motion, React Hook Form + Zod. Deployed on Netlify (`netlify.toml`). Port 8000.
 
+The site is moving to nginx on Cloud Run. While that's in progress, read `docs/plans/HANDOFF.md` first, then `docs/plans/GCP-HOSTING-PLAN.md`.
+
 ## Commands
 
 ```bash
