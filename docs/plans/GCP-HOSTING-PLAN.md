@@ -160,78 +160,78 @@ Tick the boxes as work lands. Each phase ends green before the next starts.
 
 ### Phase 0: confirm what isn't verified yet (reading only)
 
-- [ ] 0.1 Whether `run.allowedVPCEgress` (allowed value `private-ranges-only`) accepts a Cloud Run service with no VPC access at all. Decides the VPC row in section 5.6.
-- [ ] 0.2 The current stable nginx release and the matching `nginxinc/nginx-unprivileged` Alpine tag, to pin by digest.
-- [ ] 0.3 The first Next.js release that clears the advisories `next build` and `npm audit` report, and what the `zod` advisory requires (a 3.x patch or version 4).
-- [ ] 0.4 Google's current CSP host list for GA4.
-- [ ] 0.5 Cloud CDN details for the Terraform: cache key settings, `serve_while_stale`, negative caching, byte-range caching of the video, and the exact cache-invalidation command and permission.
-- [ ] 0.6 How `embed-policy.js` in `agigx-sdk` inserts policy HTML (does it sanitize?).
+- [x] 0.1 Whether `run.allowedVPCEgress` (allowed value `private-ranges-only`) accepts a Cloud Run service with no VPC access at all. Decides the VPC row in section 5.6.
+- [x] 0.2 The current stable nginx release and the matching `nginxinc/nginx-unprivileged` Alpine tag, to pin by digest.
+- [x] 0.3 The first Next.js release that clears the advisories `next build` and `npm audit` report, and what the `zod` advisory requires (a 3.x patch or version 4).
+- [x] 0.4 Google's current CSP host list for GA4.
+- [x] 0.5 Cloud CDN details for the Terraform: cache key settings, `serve_while_stale`, negative caching, byte-range caching of the video, and the exact cache-invalidation command and permission.
+- [x] 0.6 How `embed-policy.js` in `agigx-sdk` inserts policy HTML (does it sanitize?).
 
 Done when each item has an answer with a source link, recorded in HANDOFF.md.
 
 ### Phase 1: security upgrades (PR 1, branch `website-dependency-upgrades` from `main`)
 
-- [ ] 1.1 Upgrade `next` and `eslint-config-next` to the patched release from 0.3.
-- [ ] 1.2 Clear the `follow-redirects` advisory (comes through `axios`).
-- [ ] 1.3 Clear the `zod` advisory. If that needs `zod` 4, upgrade `@hookform/resolvers` with it and update the questionnaire and contact form schemas.
-- [ ] 1.4 `npm ci && npm run lint && npm test && npm run build` pass, and `npm audit --omit=dev` shows no high or critical issues.
+- [x] 1.1 Upgrade `next` and `eslint-config-next` to the patched release from 0.3.
+- [x] 1.2 Clear the `follow-redirects` advisory (comes through `axios`).
+- [x] 1.3 Clear the `zod` advisory. If that needs `zod` 4, upgrade `@hookform/resolvers` with it and update the questionnaire and contact form schemas.
+- [x] 1.4 `npm ci && npm run lint && npm test && npm run build` pass, and `npm audit --omit=dev` shows no high or critical issues.
 
 Done when PR 1 is open with the results. It can merge to `main` on its own and ship through Netlify; please check its Netlify preview before merging.
 
 ### Phase 2: static export and direct consent calls (PR 2, this branch, after PR 1 is merged and rebased)
 
-- [ ] 2.1 `next.config.js`: `output: 'export'`, `images: { unoptimized: true }`, remove `headers()` and the CSP code (moved to the nginx header generator, 3.2).
-- [ ] 2.2 Delete `src/app/api/**` (4 routes).
-- [ ] 2.3 `src/lib/consent-api-url.ts`: one build-time constant from `NEXT_PUBLIC_CONSENT_API_URL` (dev default `http://localhost:8084`). Remove `/api/config`, `window.__RUNTIME_CONFIG__`, `CONSENT_API_URL` and the retired `run.app` fallback. Remove the runtime-config inline script from `src/app/layout.tsx`.
-- [ ] 2.4 `src/lib/api.ts`: set `withCredentials: false` explicitly. Add `startPitstopScan(domain)` and `loadPitstopLeaderboard(limit)` that unwrap consent's `{ data }` envelope, and a `consentErrorMessage(err)` that shows consent's own message, with plain fallbacks for 429 (scan limit reached), timeouts and network errors. No dashes in the wording.
-- [ ] 2.5 `src/app/privacy-exposed/page.tsx`: replace the 3 `fetch('/api/privacy-pitstop/...')` calls with 2.4. Run `assertPublicScanTarget` in the browser before calling, as the removed route did (consent still makes the real check). Delete `src/app/privacy-pitstop/` and any links to it (Q1).
-- [ ] 2.6 Policies: `fetchSdkPolicyHtml` runs once at build. In a production build it **fails** when the policy is missing, empty or unreachable, unless `ALLOW_MISSING_POLICY=1` is set (local and test builds only), and it **fails** on unsafe markup: `<script`, `<iframe`, `on*=` attributes, `javascript:` URLs. Remove `next: { revalidate }`.
-- [ ] 2.7 Build settings: a production build fails if `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CONSENT_API_URL`, `NEXT_PUBLIC_SDK_BASE_URL`, `NEXT_PUBLIC_DSAR_API_URL` or `NEXT_PUBLIC_CONSENT_DOMAIN` is missing or points to `localhost` or `run.app`. Fix `.env.production` and `.env.local.example` to the `api.` and `sdk.` URLs.
-- [ ] 2.8 Delete `src/lib/consent-api-prewarm.ts` and its 3 calls in `QuestionnaireModal.tsx` and `QuestionnaireWizard.tsx`.
-- [ ] 2.9 Add `export const dynamic = 'force-static'` to `robots.ts`, `sitemap.ts` and the 7 `opengraph-image.tsx` files.
-- [ ] 2.10 Unit tests (vitest): consent URL rules; pitstop start (success, 429 message, network error, blocked host never calls consent); leaderboard unwrap; policy check (missing, empty, unsafe, allowed override only outside production).
+- [x] 2.1 `next.config.js`: `output: 'export'`, `images: { unoptimized: true }`, remove `headers()` and the CSP code (moved to the nginx header generator, 3.2).
+- [x] 2.2 Delete `src/app/api/**` (4 routes).
+- [x] 2.3 `src/lib/consent-api-url.ts`: one build-time constant from `NEXT_PUBLIC_CONSENT_API_URL` (dev default `http://localhost:8084`). Remove `/api/config`, `window.__RUNTIME_CONFIG__`, `CONSENT_API_URL` and the retired `run.app` fallback. Remove the runtime-config inline script from `src/app/layout.tsx`. **Outcome:** Done as `src/lib/site-endpoints.ts` (all build-time URLs in one place); `consent-api-url.ts` is deleted.
+- [x] 2.4 `src/lib/api.ts`: set `withCredentials: false` explicitly. Add `startPitstopScan(domain)` and `loadPitstopLeaderboard(limit)` that unwrap consent's `{ data }` envelope, and a `consentErrorMessage(err)` that shows consent's own message, with plain fallbacks for 429 (scan limit reached), timeouts and network errors. No dashes in the wording.
+- [x] 2.5 `src/app/privacy-exposed/page.tsx`: replace the 3 `fetch('/api/privacy-pitstop/...')` calls with 2.4. Run `assertPublicScanTarget` in the browser before calling, as the removed route did (consent still makes the real check). Delete `src/app/privacy-pitstop/` and any links to it (Q1).
+- [x] 2.6 Policies: `fetchSdkPolicyHtml` runs once at build. In a production build it **fails** when the policy is missing, empty or unreachable, unless `ALLOW_MISSING_POLICY=1` is set (local and test builds only), and it **fails** on unsafe markup: `<script`, `<iframe`, `on*=` attributes, `javascript:` URLs. Remove `next: { revalidate }`. **Outcome:** `next: { revalidate: 60 }` stays: a static export needs a cache setting, and `no-store` would make the page dynamic. Docker builds start with an empty cache.
+- [x] 2.7 Build settings: a production build fails if `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CONSENT_API_URL`, `NEXT_PUBLIC_SDK_BASE_URL`, `NEXT_PUBLIC_DSAR_API_URL` or `NEXT_PUBLIC_CONSENT_DOMAIN` is missing or points to `localhost` or `run.app`. Fix `.env.production` and `.env.local.example` to the `api.` and `sdk.` URLs.
+- [x] 2.8 Delete `src/lib/consent-api-prewarm.ts` and its 3 calls in `QuestionnaireModal.tsx` and `QuestionnaireWizard.tsx`.
+- [x] 2.9 Add `export const dynamic = 'force-static'` to `robots.ts`, `sitemap.ts` and the 7 `opengraph-image.tsx` files.
+- [x] 2.10 Unit tests (vitest): consent URL rules; pitstop start (success, 429 message, network error, blocked host never calls consent); leaderboard unwrap; policy check (missing, empty, unsafe, allowed override only outside production).
 
 Done when lint, tests and `npm run build` pass with prod settings, apart from the policy gate, which passes only after step 2 or with `ALLOW_MISSING_POLICY=1`.
 
 ### Phase 3: nginx image and checks (PR 2)
 
-- [ ] 3.1 `Dockerfile`, multi-stage: `node:24-alpine` build stage (`npm ci`, build settings as build arguments, `npm run build`, export check), then the pinned `nginx-unprivileged` image with `out/` and the config. Add `.dockerignore` (`node_modules`, `.next`, `out`, `.env*.local`, `.git`).
-- [ ] 3.2 `deploy/nginx/default.conf` with the behaviour in 5.5 and the caching in 5.2. `scripts/write-nginx-headers.mjs` generates the header file (CSP from the same build settings) so local builds against `localhost` also work. nginx doesn't pass `add_header` into a location that sets its own, so every such location includes the header file; a test covers each response type.
-- [ ] 3.3 `scripts/check-export.mjs`, run in the Docker build after `next build`. It fails when: a sitemap URL has no file in `out/`; a page lacks a canonical link to `NEXT_PUBLIC_SITE_URL`; `localhost` or `run.app` appears anywhere in `out/`; `robots.txt`, `sitemap.xml`, `llms.txt`, `BingSiteAuth.xml`, `404.html` or the Open Graph images are missing; a policy page still has the loading placeholder. Tested with vitest fixtures.
-- [ ] 3.4 `scripts/test-container.sh`: builds the image, runs it, and checks with `curl`: every sitemap URL returns 200; the redirects, 404, `/healthz` and methods in 5.5; content types; `Cache-Control` per row of 5.2; CSP present with only named hosts; no duplicate headers; `//evil.example/` gives a relative `Location`; the video returns 206 for a range; gzip works; no nginx version is shown.
-- [ ] 3.5 Browser check of the local container (built-in browser): every sitemap page renders with no console errors and **no CSP violations**; client-side navigation between pages works; theme toggle; video plays and seeks; the leaderboard loads from prod consent (read only). **No form submissions or scans against prod** in this step, because they create prod records; those wait for step 4 and approved test data.
-- [ ] 3.6 Update `README.md` (build, run and test the image; remove the Netlify instructions once cutover is done) and `AGENTS.md` (deploy target, `npm run test:container`).
+- [x] 3.1 `Dockerfile`, multi-stage: `node:24-alpine` build stage (`npm ci`, build settings as build arguments, `npm run build`, export check), then the pinned `nginx-unprivileged` image with `out/` and the config. Add `.dockerignore` (`node_modules`, `.next`, `out`, `.env*.local`, `.git`).
+- [x] 3.2 `deploy/nginx/default.conf` with the behaviour in 5.5 and the caching in 5.2. `scripts/write-nginx-headers.mjs` generates the header file (CSP from the same build settings) so local builds against `localhost` also work. nginx doesn't pass `add_header` into a location that sets its own, so every such location includes the header file; a test covers each response type.
+- [x] 3.3 `scripts/check-export.mjs`, run in the Docker build after `next build`. It fails when: a sitemap URL has no file in `out/`; a page lacks a canonical link to `NEXT_PUBLIC_SITE_URL`; `localhost` or `run.app` appears anywhere in `out/`; `robots.txt`, `sitemap.xml`, `llms.txt`, `BingSiteAuth.xml`, `404.html` or the Open Graph images are missing; a policy page still has the loading placeholder. Tested with vitest fixtures.
+- [x] 3.4 `scripts/test-container.sh`: builds the image, runs it, and checks with `curl`: every sitemap URL returns 200; the redirects, 404, `/healthz` and methods in 5.5; content types; `Cache-Control` per row of 5.2; CSP present with only named hosts; no duplicate headers; `//evil.example/` gives a relative `Location`; the video returns 206 for a range; gzip works; no nginx version is shown.
+- [x] 3.5 Browser check of the local container (built-in browser): every sitemap page renders with no console errors and **no CSP violations**; client-side navigation between pages works; theme toggle; video plays and seeks; the leaderboard loads from prod consent (read only). **No form submissions or scans against prod** in this step, because they create prod records; those wait for step 4 and approved test data. **Outcome:** Results in HANDOFF.md (progress log).
+- [x] 3.6 Update `README.md` (build, run and test the image; remove the Netlify instructions once cutover is done) and `AGENTS.md` (deploy target, `npm run test:container`).
 
 Done when PR 2 is open as a draft with lint, unit tests, the export check, the container test and the browser check all passing.
 
 ### Phase 4: performance pass (PR 2)
 
-- [ ] 4.1 Lighthouse (mobile) on the local container and on the live Netlify site for `/`, `/products`, `/privacy-exposed`, `/what-is-dpdp` and `/contact`. Record scores and LCP in HANDOFF.md.
-- [ ] 4.2 Only if a page's LCP element is one of the large PNGs: convert images over 300 KB that appear on sitemap pages to WebP, keeping the same dimensions.
+- [x] 4.1 Lighthouse (mobile) on the local container and on the live Netlify site for `/`, `/products`, `/privacy-exposed`, `/what-is-dpdp` and `/contact`. Record scores and LCP in HANDOFF.md.
+- [x] 4.2 Only if a page's LCP element is one of the large PNGs: convert images over 300 KB that appear on sitemap pages to WebP, keeping the same dimensions. **Outcome:** Not needed: the LCP element is text on every measured page, except the small SVG logo on the local home page; never a PNG (HANDOFF.md, Measurements).
 
-Done when no page is slower than on Netlify. The India TTFB targets (p95 under 300 ms cached, under 800 ms uncached) are measured in step 4, from India.
+Done when no page is slower than on Netlify. **Status:** not met in the local run (simulated LCP slower on 3 of 5 pages); re-measured on `web.` in step 4 (HANDOFF.md, Measurements). The India TTFB targets (p95 under 300 ms cached, under 800 ms uncached) are measured in step 4, from India.
 
 ### Phase 5: infrastructure (PR 3, `dpdp-infra` branch `website-on-cloud-run`, in a separate worktree)
 
-- [ ] 5.1 `envs/prod/platform/main.tf`: add `website = "run-website"` to the frontend service accounts. No roles.
-- [ ] 5.2 `modules/cloud-run-service`: add `startup_probe_period_seconds` (default 10, so other services don't change). If 0.1 allows it, let `network` and `subnetwork` be null, with no VPC access when they are.
-- [ ] 5.3 `envs/prod/services`: add `website` to `names`, `services` (section 5.6 values), the `image_tags` check and `terraform.tfvars`; port 8080.
-- [ ] 5.4 `modules/edge`: add a `website` backend with Cloud CDN (5.2); add `site`, `www` and `web` hosts and a `website` service; add the **separate** apex certificate and its map entry (F14); host rules for apex and `web.` to the website, and `www.` to a 301 to the apex, keeping the path and query. `envs/prod/edge/main.tf` passes the new values.
-- [ ] 5.5 Deploy CLI: a `website` entry in `scripts/deploy_cli/config.py` (tests `npm ci && npm run lint && npm test` on `node:24-alpine`, smoke test `https://web.dpdpconsultancy.in/` returns 200 until cutover), `FRONTENDS` and `FRONTEND_CALLS` (`consent`, `dsar`, `sdk`); the `website` case and build arguments in `scripts/build-push.sh`, including the analytics ID (Q2); a CDN cache clear after every website deploy and rollback; tests in `tests/deploy/`; `docs/DEPLOY-CHEATSHEET.md` and `docs/DEPLOY-PROD.md`.
-- [ ] 5.6 `python3 -I tests/deploy/run.py`, `terraform fmt -check -recursive`, `terraform validate` for each changed layer.
+- [x] 5.1 `envs/prod/platform/main.tf`: add `website = "run-website"` to the frontend service accounts. No roles.
+- [x] 5.2 `modules/cloud-run-service`: add `startup_probe_period_seconds` (default 10, so other services don't change). If 0.1 allows it, let `network` and `subnetwork` be null, with no VPC access when they are. **Outcome:** 0.1 says VPC access is required, so VPC access stays; the module gets `network_tags` instead, and a logged firewall rule denies all egress for `run-website`.
+- [x] 5.3 `envs/prod/services`: add `website` to `names`, `services` (section 5.6 values), the `image_tags` check and `terraform.tfvars`; port 8080.
+- [x] 5.4 `modules/edge`: add a `website` backend with Cloud CDN (5.2); add `site`, `www` and `web` hosts and a `website` service; add the **separate** apex certificate and its map entry (F14); host rules for apex and `web.` to the website, and `www.` to a 301 to the apex, keeping the path and query. `envs/prod/edge/main.tf` passes the new values.
+- [x] 5.5 Deploy CLI: a `website` entry in `scripts/deploy_cli/config.py` (tests `npm ci && npm run lint && npm test` on `node:24-alpine`, smoke test `https://web.dpdpconsultancy.in/` returns 200 until cutover), `FRONTENDS` and `FRONTEND_CALLS` (`consent`, `dsar`, `sdk`); the `website` case and build arguments in `scripts/build-push.sh`, including the analytics ID (Q2); a CDN cache clear after every website deploy and rollback; tests in `tests/deploy/`; `docs/DEPLOY-CHEATSHEET.md` and `docs/DEPLOY-PROD.md`.
+- [x] 5.6 `python3 -I tests/deploy/run.py`, `terraform fmt -check -recursive`, `terraform validate` for each changed layer.
 - [ ] 5.7 `terraform plan` for platform, services and edge, run only with your approval. Expected: only additions, plus an in-place update of the URL map, certificate map and module defaults. **Stop if the plan replaces or deletes anything that exists**, especially the wildcard certificate, the address or the forwarding rules.
 
 Done when PR 3 is open as a draft with the tests and the reviewed plans. Nothing is applied.
 
 ## 7. Security checklist for this step
 
-- [ ] No Next.js or Node.js server in production; the nginx image is non-root and pinned by digest.
-- [ ] The website never sends cookies to consent (`withCredentials: false`; a unit test checks it).
-- [ ] CSP lists named hosts only, with no `https:` wildcard; the browser check shows zero violations.
-- [ ] Policy HTML is checked for unsafe markup at build time.
-- [ ] Runtime identity has no roles, no secrets and, if allowed, no VPC access.
-- [ ] The trailing-slash redirect can't be used as an open redirect.
-- [ ] `npm audit --omit=dev` shows no high or critical issues. I propose adding it to the website's deploy test command so a new advisory blocks a deploy; say if you'd rather it only warn.
+- [x] No Next.js or Node.js server in production; the nginx image is non-root and pinned by digest.
+- [x] The website never sends cookies to consent (`withCredentials: false`; a unit test checks it).
+- [x] CSP lists named hosts only, with no `https:` wildcard; the browser check shows zero violations.
+- [x] Policy HTML is checked for unsafe markup at build time.
+- [x] Runtime identity has no roles, no secrets and, if allowed, no VPC access. **Outcome:** no roles and no secrets; VPC access is required by org policy, so all VPC egress is denied for its tag.
+- [x] The trailing-slash redirect can't be used as an open redirect.
+- [x] `npm audit --omit=dev` shows no high or critical issues. I propose adding it to the website's deploy test command so a new advisory blocks a deploy; say if you'd rather it only warn. **Outcome:** added to the website's deploy test command (Q4).
 - [ ] Not in this step, but required before cutover: consent PR #95 and agigx-sdk#17 deployed, the scan job's low-privilege identity, and `gitleaks` on the repo history before it goes private.
 
 ## 8. Risks

@@ -5,7 +5,8 @@ Read this first when picking the work up, then [GCP-HOSTING-PLAN.md](GCP-HOSTING
 ## Where things stand
 
 - **2026-12-03:** branch `gcp-static-hosting` created from `main` at `2999999`. The user approved the plan and answered Q1 to Q4. Step 1 (Fix consent) is done. Implementation started.
-- **Next action:** follow the plan's phases in order; the progress log below says where the last session stopped.
+- **2026-12-03, end of session:** Phases 0 to 3 done, Phase 4.1 measured, Phase 5 written and checked (PR 3). Nothing applied or deployed.
+- **Next action:** with the user's approval, `terraform plan` for the infra layers (plan 5.7, `dpdp-infra` `docs/plans/WEBSITE-ON-CLOUD-RUN.md` Section 5 lists what to check). Then step 2 (prod policies for `dpdpconsultancy.in`) unblocks the first image.
 
 ## Decisions (do not reopen without the user)
 
@@ -66,9 +67,52 @@ Record each answer with its source link here.
 
 Record Lighthouse and timing results here (plan Phase 4 and step 4).
 
+### Phase 4.1, 2026-12-03: local container vs live Netlify
+
+Lighthouse 13.7.0, mobile, performance only, simulated throttling, one run each, from this Mac. **Local** is the nginx container on `http://127.0.0.1:18090` (HTTP/1.1, no TLS, no CDN), built with the prod URLs, so it loads the **prod** SDK from `sdk.dpdpconsultancy.in`. **Live** is `https://dpdpconsultancy.in` on Netlify (h2, its CDN), which loads the **legacy** SDK. Raw JSON was kept only in the session scratchpad.
+
+Run 1, as served (score / FCP / LCP / TBT, ms; transfer KiB):
+
+| Page | Local | Live |
+|---|---|---|
+| `/` | 63 / 907 / 3784 / 1300; 1099 | 80 / 2079 / 3959 / 56; 842 |
+| `/products` | 85 / 903 / 4364 / 2; 978 | 87 / 1166 / 3474 / 36; 735 |
+| `/privacy-exposed` | 84 / 904 / 4606 / 0; 968 | 87 / 1080 / 3405 / 16; 865 |
+| `/what-is-dpdp` | 100 / 904 / 904 / 4; 1038 | 97 / 945 / 945 / 33; 872 |
+| `/contact` | 80 / 905 / 5346 / 0; 1041 | 82 / 1056 / 3906 / 68; 817 |
+
+Run 2, with `agigx.js` and `embed-policy.js` blocked on both, to compare the site alone:
+
+| Page | Local | Live |
+|---|---|---|
+| `/` | 89 / 1531 / 3769 / 5; 784 | 83 / 1841 / 4436 / 33; 674 |
+| `/products` | 82 / 1532 / 4836 / 0; 663 | 87 / 1683 / 3858 / 0; 567 |
+| `/privacy-exposed` | 81 / 1382 / 4989 / 0; 653 | 87 / 1696 / 3871 / 0; 699 |
+| `/what-is-dpdp` | 100 / 1382 / 1382 / 0; 723 | 99 / 1684 / 1684 / 4; 704 |
+| `/contact` | 79 / 1382 / 5516 / 0; 726 | 84 / 1662 / 4287 / 0; 646 |
+
+CLS was 0 everywhere. What the numbers say, and what they don't:
+
+- **The plan's goal (no page slower than Netlify) is not met in this run:** simulated LCP is about 1 s worse locally on `/products`, `/privacy-exposed` and `/contact` in both runs. FCP is better locally on every page.
+- **The simulated LCP gap is not a slow server.** The LCP element is the same text paragraph on both sides (home: the small SVG logo locally, text on live; never a PNG). The observed, unthrottled LCP breakdown on `/products` is 14 ms to first byte plus 122 ms render delay locally, against 763 ms plus 534 ms live. Lighthouse's simulation models HTTP/1.1 (local) differently from h2 (live), so this run can't settle the goal. **Re-measure on `web.` in step 4**, where both sides are h2 behind a CDN.
+- **The prod SDK is sent uncompressed.** `agigx.js` from `sdk.dpdpconsultancy.in` arrives at about 314 KiB through the load balancer, about 100 KiB gzipped from the legacy host: the `agigx-sdk` nginx has `gzip on` but not `gzip_proxied any`, and the balancer adds `Via`. This affects every site that uses the prod SDK. Fix in `agigx-sdk`, recommended before cutover.
+- **Home page TBT of 1300 ms locally in run 1** (5 ms with the SDK blocked). The cause was not identified; check again on `web.` in step 4.
+- Locally the site itself is about 44 KiB more script and 38 KiB more images than live (`/products`, run 2). Live is an older build of `main`; the cause was not checked.
+
+### Browser check (plan 3.5), 2026-12-03
+
+Local container in the built-in browser, all 21 sitemap pages through client-side navigation: no CSP violations, every page rendered, the leaderboard loaded from prod consent (read only), the theme toggle and video seek worked. No forms or scans were submitted.
+
+- The console shows a 404 for the SDK config of `dpdpconsultancy.in`: prod consent doesn't know the domain until step 2. Expected.
+- `Could not find embed-policy.js script tag` appeared once after a fast scripted navigation; a full page load is fine. The behaviour is already on `main`.
+- **The SDK on the local pages sent its telemetry to prod consent** (it does on any page that loads it). No other prod writes were made.
+
 ## Progress log
 
 - 2026-12-03: Pulled `main` (now `2999999`), created `gcp-static-hosting`, checked the code, the live site's headers and URLs, and a scratch static export. Wrote the plan and this handoff.
 - 2026-12-03: The user approved the plan, answered Q1 to Q4 and marked step 1 done. Phase 0 answered (above).
 - 2026-12-03: **PR 1 open as a draft:** [dpdp-website#30](https://github.com/agigx-compliance-platform/dpdp-website/pull/30), branch `website-dependency-upgrades`, worktree `../dpdp-website-upgrades`. `next` 16.4.6, `zod` 4.6.7 (`npm audit` needed zod 4.6.6 or later), `npm audit fix` for transitive packages. `npm audit`: 0 findings. Tests 17/17, build passes. Lint has 2 errors that already exist on `main` (line 186 of both scan pages), fixed in PR 2. `react-hook-form` and `@hookform/resolvers` are installed but not imported anywhere.
 - 2026-12-03: `gcp-static-hosting` rebased onto `website-dependency-upgrades` (PR 2 stacks on PR 1). Started Phase 2.
+- 2026-12-03: **Phases 2 and 3 done** on `gcp-static-hosting`: static export, direct consent calls without cookies, `/privacy-pitstop` removed, build-time policy and URL checks, nginx image pinned by digest, export check, container test (passes on arm64 and amd64), browser check. README and AGENTS updated. Lint, unit tests and `npm audit --omit=dev` pass.
+- 2026-12-03: **Phase 4.1 measured** (Measurements above). The goal isn't met locally; re-measure on `web.` in step 4. 4.2 not needed. Found that the prod SDK is sent uncompressed (`agigx-sdk` nginx needs `gzip_proxied any`).
+- 2026-12-03: **Phase 5 written** in the `dpdp-infra` worktree `../dpdp-infra-website`, branch `website-on-cloud-run`: runtime SA, deny-all egress rule, Cloud Run service created only once it has an image, CDN backend, apex certificate, host rules, deploy CLI entry with a CDN cache clear, docs (`docs/plans/WEBSITE-ON-CLOUD-RUN.md`). 221 deploy tests pass, `fmt` and `validate` pass for the 4 layers. It also fixes the deploy e2e tests, which already failed on `main` (the sandbox hardcoded who deployed). No `terraform plan` yet: it needs the user's approval.
